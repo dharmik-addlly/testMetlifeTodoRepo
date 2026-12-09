@@ -132,3 +132,70 @@ def test_create_task_ignores_client_supplied_fields() -> None:
     assert data["id"] != "fake-id"
     assert data["is_completed"] is False
     assert data["created_at"] != "2000-01-01T00:00:00Z"
+
+
+def test_update_task_details_success() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res_create = client.post(
+        "/api/tasks",
+        json={"title": "Prepare report", "description": "Initial notes"},
+    )
+    assert res_create.status_code == 201
+    created = res_create.json()
+    task_id = created["id"]
+    created_at = created["created_at"]
+
+    res_patch = client.patch(
+        f"/api/tasks/{task_id}",
+        json={
+            "title": "Prepare weekly report",
+            "description": "Summarize completed work and next steps",
+        },
+    )
+    assert res_patch.status_code == 200
+    updated = res_patch.json()
+    assert updated["id"] == task_id
+    assert updated["title"] == "Prepare weekly report"
+    assert updated["description"] == "Summarize completed work and next steps"
+    assert updated["is_completed"] is False
+    assert updated["created_at"] == created_at
+    assert updated["updated_at"] >= created["updated_at"]
+
+
+def test_update_task_reject_invalid_title() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res_create = client.post("/api/tasks", json={"title": "Original Title"})
+    task_id = res_create.json()["id"]
+
+    res_empty = client.patch(f"/api/tasks/{task_id}", json={"title": "   "})
+    assert res_empty.status_code == 422
+
+    res_long = client.patch(f"/api/tasks/{task_id}", json={"title": "a" * 121})
+    assert res_long.status_code == 422
+
+
+def test_update_task_boundary_lengths() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res_create = client.post("/api/tasks", json={"title": "Original Title"})
+    task_id = res_create.json()["id"]
+
+    title_120 = "t" * 120
+    desc_1000 = "d" * 1000
+    res_patch = client.patch(
+        f"/api/tasks/{task_id}",
+        json={"title": title_120, "description": desc_1000},
+    )
+    assert res_patch.status_code == 200
+    data = res_patch.json()
+    assert data["title"] == title_120
+    assert data["description"] == desc_1000
+
+
+def test_update_task_nonexistent_returns_404() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res = client.patch("/api/tasks/nonexistent-id", json={"title": "New Title"})
+    assert res.status_code == 404
