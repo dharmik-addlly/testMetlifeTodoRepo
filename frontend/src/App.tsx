@@ -21,6 +21,7 @@ export const App: FC = () => {
   const [descriptionError, setDescriptionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -72,6 +73,50 @@ export const App: FC = () => {
     setTitleError(null);
     setDescriptionError(null);
     setFormError(null);
+  };
+
+  const handleToggleTaskCompletion = (task: Task) => {
+    if (pendingTaskId !== null || isSaving) {
+      return;
+    }
+    setPendingTaskId(task.id);
+    setError(null);
+
+    void (async () => {
+      try {
+        const response = await fetch(`/api/tasks/${task.id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            is_completed: !task.is_completed,
+          }),
+        });
+
+        if (!response.ok) {
+          const errData = (await response.json().catch(() => null)) as {
+            detail?: string;
+          } | null;
+          const detail = errData?.detail || "Failed to update task completion status";
+          setError(detail);
+          setPendingTaskId(null);
+          return;
+        }
+
+        const updatedTask = (await response.json()) as Task;
+        setTasks((prevTasks) =>
+          prevTasks.map((t) => (t.id === updatedTask.id ? updatedTask : t)),
+        );
+        setPendingTaskId(null);
+        setReloadToken((prev) => prev + 1);
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error ? err.message : "Error updating task status";
+        setError(message);
+        setPendingTaskId(null);
+      }
+    })();
   };
 
   const handleCancelTask = () => {
@@ -366,7 +411,10 @@ export const App: FC = () => {
                   data-testid="task-checkbox"
                   className="task-checkbox"
                   checked={task.is_completed}
-                  readOnly
+                  disabled={pendingTaskId === task.id || isSaving}
+                  onChange={() => {
+                    handleToggleTaskCompletion(task);
+                  }}
                   aria-label={`Mark ${task.title} as completed`}
                 />
               </div>

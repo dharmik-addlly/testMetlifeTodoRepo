@@ -199,3 +199,44 @@ def test_update_task_nonexistent_returns_404() -> None:
     client = TestClient(app)
     res = client.patch("/api/tasks/nonexistent-id", json={"title": "New Title"})
     assert res.status_code == 404
+
+
+def test_toggle_task_completion_success() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res_create = client.post(
+        "/api/tasks", json={"title": "Task to Complete", "description": "Details"}
+    )
+    assert res_create.status_code == 201
+    created = res_create.json()
+    task_id = created["id"]
+    assert created["is_completed"] is False
+
+    res_complete = client.patch(f"/api/tasks/{task_id}", json={"is_completed": True})
+    assert res_complete.status_code == 200
+    completed = res_complete.json()
+    assert completed["is_completed"] is True
+    assert completed["title"] == "Task to Complete"
+    assert completed["description"] == "Details"
+    assert completed["created_at"] == created["created_at"]
+    assert completed["updated_at"] >= created["updated_at"]
+
+    res_reopen = client.patch(f"/api/tasks/{task_id}", json={"is_completed": False})
+    assert res_reopen.status_code == 200
+    reopened = res_reopen.json()
+    assert reopened["is_completed"] is False
+
+
+def test_toggle_completion_preserves_task_order() -> None:
+    app = create_application()
+    client = TestClient(app)
+    t1 = client.post("/api/tasks", json={"title": "Task 1"}).json()
+    t2 = client.post("/api/tasks", json={"title": "Task 2"}).json()
+    t3 = client.post("/api/tasks", json={"title": "Task 3"}).json()
+
+    client.patch(f"/api/tasks/{t2['id']}", json={"is_completed": True})
+
+    res = client.get("/api/tasks")
+    assert res.status_code == 200
+    tasks = res.json()["tasks"]
+    assert [t["id"] for t in tasks] == [t3["id"], t2["id"], t1["id"]]

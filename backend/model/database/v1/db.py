@@ -21,7 +21,8 @@ def get_engine() -> Engine:
         if _engine is not None:
             _engine.dispose()
         _engine = create_engine(
-            f"sqlite:///{db_path}", connect_args={"check_same_thread": False}
+            f"sqlite:///{db_path}",
+            connect_args={"check_same_thread": False, "timeout": 1.0},
         )
     return _engine
 
