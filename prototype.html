@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;unsafe-inline&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:; font-src &#x27;none&#x27;; connect-src &#x27;none&#x27;; frame-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;"><meta name="aiae-preview-notice" content="Approved prototype · simulated interactions"><style>[data-screen-id][hidden],[data-preview-tools][hidden]{display:none!important}[data-preview-tools]:not([hidden]){display:flex!important;flex-wrap:wrap}</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple To-do App</title>
+  <style>
+    :root {
+      --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --color-bg: #f9fafb;
+      --color-surface: #ffffff;
+      --color-text-primary: #111827;
+      --color-text-secondary: #4b5563;
+      --color-text-subdued: #6b7280;
+      --color-primary: #2563eb;
+      --color-primary-hover: #1d4ed8;
+      --color-primary-light: #eff6ff;
+      --color-danger: #dc2626;
+      --color-danger-hover: #b91c1c;
+      --color-danger-light: #fef2f2;
+      --color-border: #e5e7eb;
+      --color-border-dark: #d1d5db;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--color-bg);
+      color: var(--color-text-primary);
+      line-height: 1.5;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .app-container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* Header & Summary Section */
+    .header-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .app-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin-bottom: 4px;
+    }
+
+    .app-subtitle {
+      font-size: 14px;
+      color: var(--color-text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .summary-badge {
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      text-align: center;
+    }
+
+    .summary-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--color-primary);
+      display: block;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-text-subdued);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Action Bar & Filter Controls */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      background: #eef2ff;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--color-text-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--color-surface);
+      color: var(--color-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      text-decoration: none;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--color-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--color-primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--color-surface);
+      border-color: var(--color-border-dark);
+      color: var(--color-text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--color-bg);
+    }
+
+    .btn-danger {
+      background: var(--color-danger);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--color-danger-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn:focus-visible, .tab-btn:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    /* Notification / Error Banner */
+    .banner {
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .banner-error {
+      background: var(--color-danger-light);
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    /* Task List & Task Cards */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .task-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s;
+    }
+
+    .task-card:hover {
+      border-color: var(--color-border-dark);
+    }
+
+    .checkbox-container {
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+
+    .task-checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+    }
+
+    .task-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      word-break: break-word;
+    }
+
+    .task-title.completed {
+      text-decoration: line-through;
+      color: var(--color-text-subdued);
+      font-weight: 400;
+    }
+
+    .task-description {
+      font-size: 14px;
+      color: var(--color-text-secondary);
+      margin-top: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .task-meta {
+      font-size: 11px;
+      color: var(--color-text-subdued);
+      margin-top: 6px;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--color-surface);
+      border: 2px dashed var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 40px 20px;
+      text-align: center;
+    }
+
+    .empty-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin-bottom: 8px;
+    }
+
+    .empty-desc {
+      font-size: 14px;
+      color: var(--color-text-subdued);
+      margin-bottom: 20px;
+    }
+
+    /* Screens / Modals */
+    .screen-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(17, 24, 39, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .dialog-box {
+      background: var(--color-surface);
+      border-radius: var(--radius-lg);
+      max-width: 520px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .dialog-header {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--color-text-primary);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      border: 1px solid var(--color-border-dark);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+    }
+
+    .form-control.invalid {
+      border-color: var(--color-danger);
+    }
+
+    .field-hint {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--color-text-subdued);
+      margin-top: 4px;
+    }
+
+    .field-error {
+      color: var(--color-danger);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    /* Mobile responsive tweaks */
+    @media (max-width: 480px) {
+      .summary-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .summary-badge {
+        padding: 6px;
+      }
+      .summary-value {
+        font-size: 16px;
+      }
+      .task-card {
+        flex-direction: column;
+      }
+      .task-actions {
+        width: 100%;
+        justify-content: flex-end;
+        margin-top: 8px;
+        border-top: 1px solid var(--color-border);
+        padding-top: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- SCREEN SCR-001: Task Overview & List -->
+    <main data-screen-id="SCR-001" id="SCR-001">
+      <!-- Header Component -->
+      <header class="header-card">
+        <h1 class="app-title">Simple To-do App</h1>
+        <p class="app-subtitle">Organize, track, and complete your tasks efficiently.</p>
+        <div class="summary-grid">
+          <div class="summary-badge">
+            <span class="summary-value" id="count-total">0</span>
+            <span class="summary-label">Total</span>
+          </div>
+          <div class="summary-badge">
+            <span class="summary-value" id="count-active">0</span>
+            <span class="summary-label">Active</span>
+          </div>
+          <div class="summary-badge">
+            <span class="summary-value" id="count-completed">0</span>
+            <span class="summary-label">Completed</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Error / Recovery Notification Banner -->
+      <div id="global-error-banner" class="banner banner-error" style="display: none;" role="alert">
+        <span id="global-error-text">An error occurred.</span>
+        <button type="button" class="btn btn-secondary btn-icon" id="btn-retry-sync">Retry</button>
+      </div>
+
+      <!-- Action & Filter Bar -->
+      <div class="action-bar">
+        <nav class="filter-tabs" aria-label="Task status filters">
+          <button type="button" class="tab-btn active" data-filter="all" id="filter-all" aria-selected="true">All</button>
+          <button type="button" class="tab-btn" data-filter="active" id="filter-active" aria-selected="false">Active</button>
+          <button type="button" class="tab-btn" data-filter="completed" id="filter-completed" aria-selected="false">Completed</button>
+        </nav>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-primary" id="btn-open-create" data-screen-target="SCR-002">
+            + Add task
+          </button>
+          <button type="button" id="btn-delete-task-action" data-screen-target="SCR-003" style="display: none;" aria-hidden="true">Delete task</button>
+        </div>
+      </div>
+
+      <!-- Task List Container -->
+      <section id="task-list-container" class="task-list" aria-live="polite"></section>
+
+      <!-- Empty State View Container -->
+      <div id="empty-state-container" class="empty-state" style="display: none;">
+        <h2 class="empty-title" id="empty-state-title">No tasks yet</h2>
+        <p class="empty-desc" id="empty-state-desc">Get started by creating your first task using the Add task action.</p>
+        <button type="button" class="btn btn-primary" id="btn-empty-add" data-screen-target="SCR-002">
+          Add task
+        </button>
+      </div>
+    </main>
+
+    <!-- SCREEN SCR-002: Task Form Dialog (Create / Edit) -->
+    <div data-screen-id="SCR-002" id="SCR-002" class="screen-overlay" hidden>
+      <div class="dialog-box" role="dialog" aria-labelledby="form-dialog-title">
+        <h2 class="dialog-header" id="form-dialog-title">Add New Task</h2>
+        <form id="task-form" novalidate>
+          <div class="form-group">
+            <label for="field-title" class="form-label">Title <span style="color: var(--color-danger);">*</span></label>
+            <input type="text" id="field-title" class="form-control" maxlength="120" required aria-describedby="title-hint title-error">
+            <div class="field-hint" id="title-hint">
+              <span>Required (1 to 120 characters)</span>
+              <span id="title-char-counter">0 / 120</span>
+            </div>
+            <div id="title-error" class="field-error" style="display: none;" role="alert"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="field-description" class="form-label">Description (optional)</label>
+            <textarea id="field-description" class="form-control" rows="4" maxlength="1000" aria-describedby="desc-hint desc-error"></textarea>
+            <div class="field-hint" id="desc-hint">
+              <span>Optional plain text up to 1,000 characters</span>
+              <span id="desc-char-counter">0 / 1000</span>
+            </div>
+            <div id="desc-error" class="field-error" style="display: none;" role="alert"></div>
+          </div>
+
+          <div class="dialog-actions">
+            <button type="button" class="btn btn-secondary" id="btn-cancel-form" data-screen-target="SCR-001">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-task" data-screen-target="SCR-001">Save Task</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- SCREEN SCR-003: Delete Confirmation Dialog -->
+    <div data-screen-id="SCR-003" id="SCR-003" class="screen-overlay" hidden>
+      <div class="dialog-box" role="dialog" aria-labelledby="delete-dialog-title">
+        <h2 class="dialog-header" id="delete-dialog-title">Confirm Deletion</h2>
+        <p style="font-size: 14px; color: var(--color-text-secondary); margin-bottom: 20px;">
+          Are you sure you want to permanently delete task:
+          <strong id="delete-target-title" style="color: var(--color-text-primary); display: block; margin-top: 8px;"></strong>
+        </p>
+        <p style="font-size: 13px; color: var(--color-danger); margin-bottom: 20px;">
+          This action cannot be undone.
+        </p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-delete" data-screen-target="SCR-001">Cancel</button>
+          <button type="button" class="btn btn-danger" id="btn-confirm-delete" data-screen-target="SCR-001">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // In-Memory SQLite Persistence Simulation State
+      let tasks = [];
+      let currentFilter = 'all';
+      let editingTaskId = null;
+      let deletingTaskId = null;
+      let currentScreenId = 'SCR-001';
+      let isPendingOperation = false;
+
+      // Navigation API & Handler
+      function navigateTo(screenId) {
+        const screens = document.querySelectorAll('[data-screen-id]');
+        screens.forEach(s => {
+          if (s.getAttribute('data-screen-id') === screenId) {
+            s.removeAttribute('hidden');
+          } else {
+            s.setAttribute('hidden', '');
+          }
+        });
+        currentScreenId = screenId;
+      }
+
+      window.prototypePreview = {
+        navigate: function(screenId) {
+          navigateTo(screenId);
+        },
+        getCurrentScreen: function() {
+          return currentScreenId;
+        }
+      };
+
+      // DOM Elements
+      const elTaskList = document.getElementById('task-list-container');
+      const elEmptyState = document.getElementById('empty-state-container');
+      const elEmptyTitle = document.getElementById('empty-state-title');
+      const elEmptyDesc = document.getElementById('empty-state-desc');
+      const elCountTotal = document.getElementById('count-total');
+      const elCountActive = document.getElementById('count-active');
+      const elCountCompleted = document.getElementById('count-completed');
+      const elGlobalError = document.getElementById('global-error-banner');
+      const elGlobalErrorText = document.getElementById('global-error-text');
+      
+      // Form elements
+      const elForm = document.getElementById('task-form');
+      const elFormTitle = document.getElementById('form-dialog-title');
+      const elFieldTitle = document.getElementById('field-title');
+      const elFieldDesc = document.getElementById('field-description');
+      const elTitleError = document.getElementById('title-error');
+      const elDescError = document.getElementById('desc-error');
+      const elTitleCounter = document.getElementById('title-char-counter');
+      const elDescCounter = document.getElementById('desc-char-counter');
+      const elBtnSaveTask = document.getElementById('btn-save-task');
+      const elDeleteTargetTitle = document.getElementById('delete-target-title');
+      const elBtnConfirmDelete = document.getElementById('btn-confirm-delete');
+
+      // Helper: Pure calculation of summary counts across full collection
+      function calculateCounts() {
+        const total = tasks.length;
+        const active = tasks.filter(t => !t.is_completed).length;
+        const completed = tasks.filter(t => t.is_completed).length;
+        return { total, active, completed };
+      }
+
+      // Render UI Overview & List
+      function render() {
+        const counts = calculateCounts();
+        elCountTotal.textContent = counts.total;
+        elCountActive.textContent = counts.active;
+        elCountCompleted.textContent = counts.completed;
+
+        // Filter task collection
+        let filteredTasks = tasks;
+        if (currentFilter === 'active') {
+          filteredTasks = tasks.filter(t => !t.is_completed);
+        } else if (currentFilter === 'completed') {
+          filteredTasks = tasks.filter(t => t.is_completed);
+        }
+
+        // Deterministic newest-first sorting (created_at desc, id tie-breaker)
+        filteredTasks.sort((a, b) => {
+          const tA = new Date(a.created_at).getTime();
+          const tB = new Date(b.created_at).getTime();
+          if (tB !== tA) return tB - tA;
+          return b.id.localeCompare(a.id);
+        });
+
+        elTaskList.innerHTML = '';
+
+        if (tasks.length === 0) {
+          // Database empty state (AC-001)
+          elTaskList.style.display = 'none';
+          elEmptyState.style.display = 'block';
+          elEmptyTitle.textContent = 'No tasks yet';
+          elEmptyDesc.textContent = 'Get started by creating your first task using the Add task action.';
+        } else if (filteredTasks.length === 0) {
+          // Filter-specific empty state (AC-015)
+          elTaskList.style.display = 'none';
+          elEmptyState.style.display = 'block';
+          if (currentFilter === 'active') {
+            elEmptyTitle.textContent = 'No active tasks';
+            elEmptyDesc.textContent = 'You have completed all your tasks! Select All to view full collection.';
+          } else if (currentFilter === 'completed') {
+            elEmptyTitle.textContent = 'No completed tasks';
+            elEmptyDesc.textContent = 'Complete tasks in your list to see them here.';
+          }
+        } else {
+          elTaskList.style.display = 'flex';
+          elEmptyState.style.display = 'none';
+
+          filteredTasks.forEach(task => {
+            const card = document.createElement('article');
+            card.className = 'task-card';
+            card.setAttribute('data-task-id', task.id);
+
+            // Checkbox container
+            const checkContainer = document.createElement('div');
+            checkContainer.className = 'checkbox-container';
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'task-checkbox';
+            checkbox.checked = task.is_completed;
+            checkbox.setAttribute('aria-label', 'Toggle task completion status');
+            checkbox.addEventListener('change', () => toggleTaskCompletion(task.id));
+            checkContainer.appendChild(checkbox);
+
+            // Task Content
+            const content = document.createElement('div');
+            content.className = 'task-content';
+
+            const title = document.createElement('h3');
+            title.className = 'task-title' + (task.is_completed ? ' completed' : '');
+            title.textContent = task.title; // Plain text rendering (AC-004)
+
+            content.appendChild(title);
+
+            if (task.description) {
+              const desc = document.createElement('p');
+              desc.className = 'task-description';
+              desc.textContent = task.description; // Plain text rendering
+              content.appendChild(desc);
+            }
+
+            const meta = document.createElement('div');
+            meta.className = 'task-meta';
+            meta.textContent = 'Created: ' + new Date(task.created_at).toLocaleString();
+            content.appendChild(meta);
+
+            // Task Actions
+            const actions = document.createElement('div');
+            actions.className = 'task-actions';
+
+            const btnEdit = document.createElement('button');
+            btnEdit.type = 'button';
+            btnEdit.className = 'btn btn-secondary btn-icon';
+            btnEdit.textContent = 'Edit';
+            btnEdit.setAttribute('data-screen-target', 'SCR-002');
+            btnEdit.addEventListener('click', () => openEditForm(task.id));
+
+            const btnDelete = document.createElement('button');
+            btnDelete.type = 'button';
+            btnDelete.className = 'btn btn-danger btn-icon';
+            btnDelete.textContent = 'Delete';
+            btnDelete.setAttribute('data-screen-target', 'SCR-003');
+            btnDelete.addEventListener('click', () => openDeleteConfirmation(task.id));
+
+            actions.appendChild(btnEdit);
+            actions.appendChild(btnDelete);
+
+            card.appendChild(checkContainer);
+            card.appendChild(content);
+            card.appendChild(actions);
+
+            elTaskList.appendChild(card);
+          });
+        }
+      }
+
+      // Filter Tab Switchers
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+          });
+          e.target.classList.add('active');
+          e.target.setAttribute('aria-selected', 'true');
+          currentFilter = e.target.getAttribute('data-filter');
+          render();
+        });
+      });
+
+      // Form Input Validation Helpers
+      function validateForm() {
+        let isValid = true;
+        const titleVal = elFieldTitle.value.trim();
+        const descVal = elFieldDesc.value;
+
+        // Title validation: required, 1 to 120 chars
+        if (titleVal.length === 0) {
+          elTitleError.textContent = 'Task title is required and cannot be empty or whitespace only.';
+          elTitleError.style.display = 'block';
+          elFieldTitle.classList.add('invalid');
+          isValid = false;
+        } else if (titleVal.length > 120) {
+          elTitleError.textContent = 'Task title must be 120 characters or less.';
+          elTitleError.style.display = 'block';
+          elFieldTitle.classList.add('invalid');
+          isValid = false;
+        } else {
+          elTitleError.style.display = 'none';
+          elFieldTitle.classList.remove('invalid');
+        }
+
+        // Description validation: max 1000 chars
+        if (descVal.length > 1000) {
+          elDescError.textContent = 'Task description cannot exceed 1,000 characters.';
+          elDescError.style.display = 'block';
+          elFieldDesc.classList.add('invalid');
+          isValid = false;
+        } else {
+          elDescError.style.display = 'none';
+          elFieldDesc.classList.remove('invalid');
+        }
+
+        return isValid;
+      }
+
+      // Dynamic Character Counters
+      elFieldTitle.addEventListener('input', () => {
+        elTitleCounter.textContent = elFieldTitle.value.length + ' / 120';
+      });
+      elFieldDesc.addEventListener('input', () => {
+        elDescCounter.textContent = elFieldDesc.value.length + ' / 1000';
+      });
+
+      // Open Form Dialog (Create Mode)
+      document.getElementById('btn-open-create').addEventListener('click', openCreateForm);
+      document.getElementById('btn-empty-add').addEventListener('click', openCreateForm);
+
+      function openCreateForm() {
+        editingTaskId = null;
+        elFormTitle.textContent = 'Add New Task';
+        elFieldTitle.value = '';
+        elFieldDesc.value = '';
+        elTitleCounter.textContent = '0 / 120';
+        elDescCounter.textContent = '0 / 1000';
+        elTitleError.style.display = 'none';
+        elDescError.style.display = 'none';
+        elFieldTitle.classList.remove('invalid');
+        elFieldDesc.classList.remove('invalid');
+        navigateTo('SCR-002');
+      }
+
+      // Open Form Dialog (Edit Mode)
+      function openEditForm(taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        editingTaskId = taskId;
+        elFormTitle.textContent = 'Edit Task';
+        elFieldTitle.value = task.title;
+        elFieldDesc.value = task.description || '';
+        elTitleCounter.textContent = task.title.length + ' / 120';
+        elDescCounter.textContent = (task.description ? task.description.length : 0) + ' / 1000';
+        elTitleError.style.display = 'none';
+        elDescError.style.display = 'none';
+        elFieldTitle.classList.remove('invalid');
+        elFieldDesc.classList.remove('invalid');
+        navigateTo('SCR-002');
+      }
+
+      // Form Cancel Handler
+      document.getElementById('btn-cancel-form').addEventListener('click', () => {
+        navigateTo('SCR-001');
+      });
+
+      // Form Submission (Save Task - Create or Edit)
+      elForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (isPendingOperation) return;
+        if (!validateForm()) return;
+
+        isPendingOperation = true;
+        elBtnSaveTask.disabled = true;
+
+        const titleVal = elFieldTitle.value.trim();
+        const descVal = elFieldDesc.value;
+        const now = new Date().toISOString();
+
+        if (editingTaskId === null) {
+          // Create active task (POST /api/tasks simulation)
+          const newTask = {
+            id: 'task-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            title: titleVal,
+            description: descVal,
+            is_completed: false,
+            created_at: now,
+            updated_at: now
+          };
+          tasks.push(newTask);
+        } else {
+          // Edit task (PATCH /api/tasks/{id} simulation)
+          const task = tasks.find(t => t.id === editingTaskId);
+          if (task) {
+            task.title = titleVal;
+            task.description = descVal;
+            task.updated_at = now;
+            // Preserves id, created_at, and is_completed
+          }
+        }
+
+        isPendingOperation = false;
+        elBtnSaveTask.disabled = false;
+        render();
+        navigateTo('SCR-001');
+      });
+
+      // Completion Toggle Handler (PATCH /api/tasks/{id})
+      function toggleTaskCompletion(taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        task.is_completed = !task.is_completed;
+        task.updated_at = new Date().toISOString();
+        render();
+      }
+
+      // Delete Confirmation Handlers (SCR-003)
+      function openDeleteConfirmation(taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        deletingTaskId = taskId;
+        elDeleteTargetTitle.textContent = task.title; // Plain text display
+        navigateTo('SCR-003');
+      }
+
+      document.getElementById('btn-cancel-delete').addEventListener('click', () => {
+        deletingTaskId = null;
+        navigateTo('SCR-001');
+      });
+
+      elBtnConfirmDelete.addEventListener('click', () => {
+        if (!deletingTaskId || isPendingOperation) return;
+        isPendingOperation = true;
+        elBtnConfirmDelete.disabled = true;
+
+        // DELETE /api/tasks/{id} simulation
+        tasks = tasks.filter(t => t.id !== deletingTaskId);
+        deletingTaskId = null;
+        isPendingOperation = false;
+        elBtnConfirmDelete.disabled = false;
+        render();
+        navigateTo('SCR-001');
+      });
+
+      // Error & Retry Handler
+      document.getElementById('btn-retry-sync').addEventListener('click', () => {
+        elGlobalError.style.display = 'none';
+        render();
+      });
+
+      // Delegated screen switchers for buttons with data-screen-target
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-screen-target]');
+        if (btn && btn.type === 'button') {
+          const targetScreen = btn.getAttribute('data-screen-target');
+          if (targetScreen && targetScreen !== currentScreenId) {
+            navigateTo(targetScreen);
+          }
+        }
+      });
+
+      // Initial Render
+      render();
+      navigateTo('SCR-001');
+    })();
+  </script>
+<script>(()=>{
+document.querySelectorAll('label:not([for])').forEach((label,index)=>{
+const control=label.querySelector('input,select,textarea')||label.nextElementSibling;
+if(!control?.matches('input,select,textarea'))return;
+if(!control.id){let id='aiae-preview-field-'+index;
+while(document.getElementById(id))id+='-field';control.id=id;}
+label.htmlFor=control.id;});
+document.querySelectorAll('dialog,[role="dialog"]').forEach((dialog,index)=>{
+if(dialog.getAttribute('aria-label')||dialog.getAttribute('aria-labelledby'))return;
+const title=dialog.querySelector('h1,h2,h3,[data-dialog-title]');if(!title)return;
+if(!title.id){let id='aiae-dialog-title-'+index;
+while(document.getElementById(id))id+='-title';title.id=id;}
+dialog.setAttribute('aria-labelledby',title.id);});
+const api=window.prototypePreview;
+if(api){
+api.currentScreen=()=>[...document.querySelectorAll('[data-screen-id]')].find(
+element=>!element.hidden&&element.checkVisibility())?.dataset.screenId||null;
+let reportedScreen=null;
+const reportScreen=()=>{
+const screen=api.currentScreen();
+if(screen===reportedScreen)return;
+reportedScreen=screen;
+parent.postMessage({type:'prototype-screen-changed',screen_id:screen},'*');
+};
+window.addEventListener('message',event=>{
+if(event.source===parent&&event.data?.type==='prototype-current-screen'){
+reportedScreen=null;reportScreen();
+}});
+new MutationObserver(reportScreen).observe(document.body,{
+subtree:true,childList:true,attributes:true,attributeFilter:['hidden','style','class']
+});
+reportScreen();
+const applicable={"SCR-001": ["normal", "empty", "loading", "error"], "SCR-002": ["normal", "loading", "invalid", "error"], "SCR-003": ["normal", "loading", "error"]};
+const probes=['normal','empty','loading','invalid','success','error','denied'];
+let tools=document.querySelector('[data-preview-tools]');
+if(!tools){tools=document.createElement('div');tools.dataset.previewTools='';
+document.body.append(tools);}tools.hidden=true;
+tools.replaceChildren(...probes.map(state=>{
+const button=document.createElement('button');
+button.type='button';button.dataset.previewState=state;button.textContent=state;
+return button;}));
+const banner=document.createElement('div');banner.hidden=true;
+banner.dataset.aiaeInspection='';banner.setAttribute('role','status');
+Object.assign(banner.style,{position:'fixed',top:'8px',left:'8px',right:'8px',
+zIndex:'2147483646',padding:'10px',background:'#fff5df',color:'#17263d',
+border:'1px solid #dbe4ef',font:'14px system-ui',overflowWrap:'anywhere'});
+document.body.append(banner);const disabled=new Map();
+api.setState=state=>{
+if(!probes.includes(state))return;
+disabled.forEach((value,element)=>element.disabled=value);disabled.clear();
+banner.hidden=state==='normal';if(banner.hidden)return;
+const relevant=(applicable[api.currentScreen()]||[]).includes(state);
+banner.textContent=state==='success'?
+'Simulated visual state — no real execution or approval':
+(relevant?'Inspection probe: ':'Not applicable to this view: ')+state+
+' — visual inspection only; draft preserved';
+if(relevant&&['loading','denied'].includes(state)){
+const view=[...document.querySelectorAll('[data-screen-id]')].find(
+element=>element.dataset.screenId===api.currentScreen());
+view?.querySelectorAll('button,input,select,textarea').forEach(element=>{
+disabled.set(element,element.disabled);element.disabled=true;});}
+};
+tools.addEventListener('click',event=>{
+const target=event.target.closest('[data-preview-state]');
+if(target){event.preventDefault();event.stopImmediatePropagation();
+api.setState(target.dataset.previewState);}},true);
+}
+window.addEventListener('message',event=>{
+if(event.source!==parent)return;const data=event.data;
+if(data?.type==='prototype-navigate')window.prototypePreview?.navigate(data.screen_id);
+if(data?.type==='prototype-state')window.prototypePreview?.setState(data.state);
+});document.addEventListener('submit',event=>event.preventDefault());
+document.addEventListener('keydown',event=>{
+if(event.altKey&&event.shiftKey&&event.code==='KeyP'){
+event.preventDefault();const tools=document.querySelector('[data-preview-tools]');
+if(tools)tools.hidden=!tools.hidden;}});})();</script></body>
+</html>
