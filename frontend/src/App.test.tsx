@@ -127,4 +127,68 @@ describe("App overview screen & creation / edit forms", () => {
       expect(screen.queryByTestId("task-form-dialog")).toBeNull();
     });
   });
+
+  it("toggles completion status on checkbox click and handles failure", async () => {
+    const task = {
+      id: "task-001",
+      title: "Prepare report",
+      description: "Notes",
+      is_completed: false,
+      created_at: "2026-03-30T09:00:00Z",
+      updated_at: "2026-03-30T09:00:00Z",
+    };
+
+    let patchSuccess = true;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
+        if (init?.method === "PATCH") {
+          if (!patchSuccess) {
+            return Promise.resolve({
+              ok: false,
+              status: 500,
+              json: () => Promise.resolve({ detail: "Database write failure" }),
+            });
+          }
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                ...task,
+                is_completed: true,
+              }),
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              tasks: [task],
+              total_count: 1,
+              active_count: 1,
+              completed_count: 0,
+            }),
+        });
+      }),
+    );
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId("task-checkbox")).toBeDefined();
+    });
+
+    patchSuccess = false;
+    fireEvent.click(screen.getByTestId("task-checkbox"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("error-banner")).toBeDefined();
+    });
+
+    patchSuccess = true;
+    fireEvent.click(screen.getByTestId("task-checkbox"));
+    await waitFor(() => {
+      expect(screen.getByTestId("task-title").className).toContain("completed");
+    });
+  });
 });
