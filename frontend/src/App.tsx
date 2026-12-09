@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import type { FC } from "react";
+import type { FC, SyntheticEvent } from "react";
 import type { Task, TaskListResponse } from "./types";
 
 export const App: FC = () => {
@@ -11,6 +11,15 @@ export const App: FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState<number>(0);
+
+  // Task Creation Form State
+  const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
+  const [title, setTitle] = useState<string>("");
+  const [description, setDescription] = useState<string>("");
+  const [titleError, setTitleError] = useState<string | null>(null);
+  const [descriptionError, setDescriptionError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
@@ -43,6 +52,87 @@ export const App: FC = () => {
       active = false;
     };
   }, [filter, reloadToken]);
+
+  const handleOpenCreateForm = () => {
+    setIsCreateOpen(true);
+  };
+
+  const handleCancelTask = () => {
+    setTitle("");
+    setDescription("");
+    setTitleError(null);
+    setDescriptionError(null);
+    setFormError(null);
+    setIsCreateOpen(false);
+  };
+
+  const handleSaveTask = (e: SyntheticEvent) => {
+    e.preventDefault();
+    const trimmedTitle = title.trim();
+    let hasError = false;
+
+    if (!trimmedTitle) {
+      setTitleError("Title is required and cannot be empty or whitespace only.");
+      hasError = true;
+    } else if (trimmedTitle.length > 120) {
+      setTitleError("Title must be 120 characters or less.");
+      hasError = true;
+    } else {
+      setTitleError(null);
+    }
+
+    if (description.length > 1000) {
+      setDescriptionError("Description must be 1000 characters or less.");
+      hasError = true;
+    } else {
+      setDescriptionError(null);
+    }
+
+    if (hasError) {
+      return;
+    }
+
+    setIsSaving(true);
+    setFormError(null);
+
+    void (async () => {
+      try {
+        const response = await fetch("/api/tasks", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            title: trimmedTitle,
+            description: description,
+          }),
+        });
+
+        if (!response.ok) {
+          const errData = (await response.json().catch(() => null)) as {
+            detail?: string;
+          } | null;
+          const detail = errData?.detail || "Failed to save task";
+          setFormError(detail);
+          setIsSaving(false);
+          return;
+        }
+
+        setTitle("");
+        setDescription("");
+        setTitleError(null);
+        setDescriptionError(null);
+        setFormError(null);
+        setIsCreateOpen(false);
+        setIsSaving(false);
+        setReloadToken((prev) => prev + 1);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Error saving task";
+        setFormError(message);
+        setIsSaving(false);
+      }
+    })();
+  };
 
   return (
     <div className="app-container">
@@ -122,10 +212,108 @@ export const App: FC = () => {
             Completed
           </button>
         </div>
-        <button data-testid="add-task-btn" className="btn btn-primary">
+        <button
+          data-testid="add-task-btn"
+          className="btn btn-primary"
+          onClick={handleOpenCreateForm}
+        >
           Add task
         </button>
       </div>
+
+      {isCreateOpen && (
+        <div className="screen-overlay" data-testid="task-form-dialog">
+          <div className="dialog-box" role="dialog" aria-labelledby="form-dialog-title">
+            <h2 id="form-dialog-title" className="dialog-header">
+              Add Task
+            </h2>
+
+            {formError && (
+              <div data-testid="error-banner" className="banner banner-error">
+                <span>{formError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveTask}>
+              <div className="form-group">
+                <label htmlFor="task-title-input" className="form-label">
+                  Title *
+                </label>
+                <input
+                  id="task-title-input"
+                  name="title"
+                  type="text"
+                  data-testid="task-form-title"
+                  className={titleError ? "form-control invalid" : "form-control"}
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    setTitleError(null);
+                  }}
+                  aria-describedby={titleError ? "title-error" : undefined}
+                />
+                {titleError && (
+                  <div
+                    id="title-error"
+                    data-testid="title-error"
+                    className="field-error"
+                  >
+                    {titleError}
+                  </div>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="task-desc-input" className="form-label">
+                  Description
+                </label>
+                <textarea
+                  id="task-desc-input"
+                  name="description"
+                  rows={4}
+                  data-testid="task-form-description"
+                  className={descriptionError ? "form-control invalid" : "form-control"}
+                  value={description}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    setDescriptionError(null);
+                  }}
+                  aria-describedby={descriptionError ? "description-error" : undefined}
+                />
+                {descriptionError && (
+                  <div
+                    id="description-error"
+                    data-testid="description-error"
+                    className="field-error"
+                  >
+                    {descriptionError}
+                  </div>
+                )}
+              </div>
+
+              <div className="dialog-actions">
+                <button
+                  type="button"
+                  data-testid="task-form-cancel"
+                  className="btn btn-secondary"
+                  disabled={isSaving}
+                  onClick={handleCancelTask}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  data-testid="task-form-save"
+                  className="btn btn-primary"
+                  disabled={isSaving}
+                >
+                  {isSaving ? "Saving..." : "Save"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="empty-state">
@@ -139,7 +327,9 @@ export const App: FC = () => {
           <p className="empty-desc">
             You have no tasks in this view. Create one to get started!
           </p>
-          <button className="btn btn-primary">Add task</button>
+          <button className="btn btn-primary" onClick={handleOpenCreateForm}>
+            Add task
+          </button>
         </div>
       ) : (
         <div className="task-list">

@@ -65,7 +65,7 @@ def test_get_tasks_newest_first_and_counts() -> None:
     assert data["completed_count"] == 0
 
 
-def test_create_task_endpoint() -> None:
+def test_create_task_endpoint_valid() -> None:
     app = create_application()
     client = TestClient(app)
     response = client.post(
@@ -78,3 +78,57 @@ def test_create_task_endpoint() -> None:
     assert data["description"] == "Summarize work."
     assert data["is_completed"] is False
     assert "id" in data
+
+
+def test_create_task_boundary_lengths() -> None:
+    app = create_application()
+    client = TestClient(app)
+    title_120 = "a" * 120
+    desc_1000 = "b" * 1000
+    response = client.post(
+        "/api/tasks",
+        json={"title": title_120, "description": desc_1000},
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["title"] == title_120
+    assert data["description"] == desc_1000
+
+
+def test_create_task_reject_whitespace_or_overlong_title() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res_empty = client.post("/api/tasks", json={"title": "   ", "description": "x"})
+    assert res_empty.status_code == 422
+
+    res_long = client.post("/api/tasks", json={"title": "a" * 121})
+    assert res_long.status_code == 422
+
+
+def test_create_task_reject_overlong_description() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res = client.post(
+        "/api/tasks",
+        json={"title": "Valid Title", "description": "x" * 1001},
+    )
+    assert res.status_code == 422
+
+
+def test_create_task_ignores_client_supplied_fields() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res = client.post(
+        "/api/tasks",
+        json={
+            "id": "fake-id",
+            "title": "Real Title",
+            "is_completed": True,
+            "created_at": "2000-01-01T00:00:00Z",
+        },
+    )
+    assert res.status_code == 201
+    data = res.json()
+    assert data["id"] != "fake-id"
+    assert data["is_completed"] is False
+    assert data["created_at"] != "2000-01-01T00:00:00Z"
