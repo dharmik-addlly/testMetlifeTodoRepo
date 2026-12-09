@@ -38,12 +38,15 @@ def create_task(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Title must be between 1 and 120 characters",
         )
-    description = payload.description or ""
-    if len(description) > 1000:
+
+    raw_desc = payload.description or ""
+    if len(raw_desc) > 1000:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Description must not exceed 1000 characters",
         )
+
+    description = "" if not raw_desc.strip() else raw_desc
 
     task = TaskService.create_task(session, title=title, description=description)
     return TaskDTO.model_validate(task)

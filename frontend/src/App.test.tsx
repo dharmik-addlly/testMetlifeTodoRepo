@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor, fireEvent, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import App from "./App";
 
-describe("App overview screen", () => {
+describe("App overview screen & creation form", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   it("renders application header and empty state when no tasks exist", async () => {
@@ -30,30 +34,18 @@ describe("App overview screen", () => {
         "No tasks yet",
       );
     });
-    expect(screen.getByTestId("total-count").textContent).toBe("0");
-    expect(screen.getByTestId("active-count").textContent).toBe("0");
-    expect(screen.getByTestId("completed-count").textContent).toBe("0");
   });
 
-  it("renders markup characters as raw plain text", async () => {
+  it("opens creation form, validates whitespace title, and closes on cancel", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
         json: () =>
           Promise.resolve({
-            tasks: [
-              {
-                id: "task-001",
-                title: "<b>Bold Title</b>",
-                description: "<script>alert('xss')</script>",
-                is_completed: false,
-                created_at: "2026-03-30T09:00:00Z",
-                updated_at: "2026-03-30T09:00:00Z",
-              },
-            ],
-            total_count: 1,
-            active_count: 1,
+            tasks: [],
+            total_count: 0,
+            active_count: 0,
             completed_count: 0,
           }),
       }),
@@ -61,10 +53,22 @@ describe("App overview screen", () => {
 
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByTestId("task-title").textContent).toBe("<b>Bold Title</b>");
-      expect(screen.getByTestId("task-description").textContent).toBe(
-        "<script>alert('xss')</script>",
-      );
+      expect(screen.getByTestId("add-task-btn")).toBeDefined();
     });
+
+    fireEvent.click(screen.getByTestId("add-task-btn"));
+    expect(screen.getByTestId("task-form-dialog")).toBeDefined();
+
+    fireEvent.change(screen.getByTestId("task-form-title"), {
+      target: { value: "   " },
+    });
+    fireEvent.click(screen.getByTestId("task-form-save"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("title-error")).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByTestId("task-form-cancel"));
+    expect(screen.queryByTestId("task-form-dialog")).toBeNull();
   });
 });

@@ -2,6 +2,8 @@ from pydantic import BaseModel, ConfigDict
 
 
 class TaskCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
     title: str
     description: str | None = ""
 
