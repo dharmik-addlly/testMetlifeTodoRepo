@@ -8,6 +8,14 @@ class TaskCreateRequest(BaseModel):
     description: str | None = ""
 
 
+class TaskUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    title: str | None = None
+    description: str | None = None
+    is_completed: bool | None = None
+
+
 class TaskDTO(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

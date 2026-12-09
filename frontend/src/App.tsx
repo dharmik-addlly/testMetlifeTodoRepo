@@ -12,8 +12,9 @@ export const App: FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState<number>(0);
 
-  // Task Creation Form State
+  // Task Form State (Create or Edit)
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [title, setTitle] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -54,7 +55,23 @@ export const App: FC = () => {
   }, [filter, reloadToken]);
 
   const handleOpenCreateForm = () => {
+    setEditingTask(null);
+    setTitle("");
+    setDescription("");
+    setTitleError(null);
+    setDescriptionError(null);
+    setFormError(null);
     setIsCreateOpen(true);
+  };
+
+  const handleOpenEditForm = (task: Task) => {
+    setIsCreateOpen(false);
+    setEditingTask(task);
+    setTitle(task.title);
+    setDescription(task.description || "");
+    setTitleError(null);
+    setDescriptionError(null);
+    setFormError(null);
   };
 
   const handleCancelTask = () => {
@@ -64,6 +81,7 @@ export const App: FC = () => {
     setDescriptionError(null);
     setFormError(null);
     setIsCreateOpen(false);
+    setEditingTask(null);
   };
 
   const handleSaveTask = (e: SyntheticEvent) => {
@@ -97,8 +115,12 @@ export const App: FC = () => {
 
     void (async () => {
       try {
-        const response = await fetch("/api/tasks", {
-          method: "POST",
+        const isEditing = editingTask !== null;
+        const url = isEditing ? `/api/tasks/${editingTask.id}` : "/api/tasks";
+        const method = isEditing ? "PATCH" : "POST";
+
+        const response = await fetch(url, {
+          method,
           headers: {
             "Content-Type": "application/json",
           },
@@ -124,6 +146,7 @@ export const App: FC = () => {
         setDescriptionError(null);
         setFormError(null);
         setIsCreateOpen(false);
+        setEditingTask(null);
         setIsSaving(false);
         setReloadToken((prev) => prev + 1);
       } catch (err: unknown) {
@@ -133,6 +156,8 @@ export const App: FC = () => {
       }
     })();
   };
+
+  const isFormOpen = isCreateOpen || editingTask !== null;
 
   return (
     <div className="app-container">
@@ -221,11 +246,11 @@ export const App: FC = () => {
         </button>
       </div>
 
-      {isCreateOpen && (
+      {isFormOpen && (
         <div className="screen-overlay" data-testid="task-form-dialog">
           <div className="dialog-box" role="dialog" aria-labelledby="form-dialog-title">
             <h2 id="form-dialog-title" className="dialog-header">
-              Add Task
+              {editingTask ? "Edit Task" : "Add Task"}
             </h2>
 
             {formError && (
@@ -363,6 +388,9 @@ export const App: FC = () => {
                   data-testid="task-edit-btn"
                   className="btn btn-secondary"
                   aria-label={`Edit ${task.title}`}
+                  onClick={() => {
+                    handleOpenEditForm(task);
+                  }}
                 >
                   Edit
                 </button>

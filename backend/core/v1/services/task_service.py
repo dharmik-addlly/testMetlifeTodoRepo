@@ -57,3 +57,28 @@ class TaskService:
         session.commit()
         session.refresh(task)
         return task
+
+    @staticmethod
+    def update_task(
+        session: Session,
+        task_id: str,
+        title: str | None = None,
+        description: str | None = None,
+        is_completed: bool | None = None,
+    ) -> TaskModel | None:
+        stmt = select(TaskModel).where(TaskModel.id == task_id)
+        task = session.scalar(stmt)
+        if not task:
+            return None
+
+        if title is not None:
+            task.title = title
+        if description is not None:
+            task.description = description
+        if is_completed is not None:
+            task.is_completed = is_completed
+
+        task.updated_at = current_utc_iso()
+        session.commit()
+        session.refresh(task)
+        return task
