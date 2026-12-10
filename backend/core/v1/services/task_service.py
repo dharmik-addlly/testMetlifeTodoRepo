@@ -82,3 +82,13 @@ class TaskService:
         session.commit()
         session.refresh(task)
         return task
+
+    @staticmethod
+    def delete_task(session: Session, task_id: str) -> bool:
+        stmt = select(TaskModel).where(TaskModel.id == task_id)
+        task = session.scalar(stmt)
+        if not task:
+            return False
+        session.delete(task)
+        session.commit()
+        return True

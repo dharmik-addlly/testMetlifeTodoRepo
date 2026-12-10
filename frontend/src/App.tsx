@@ -23,6 +23,11 @@ export const App: FC = () => {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
 
+  // Task Delete Modal State
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   useEffect(() => {
     let active = true;
     fetch(`/api/tasks?status=${filter}`)
@@ -75,8 +80,52 @@ export const App: FC = () => {
     setFormError(null);
   };
 
+  const handleOpenDeleteModal = (task: Task) => {
+    setDeletingTask(task);
+    setDeleteError(null);
+  };
+
+  const handleCancelDelete = () => {
+    setDeletingTask(null);
+    setDeleteError(null);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deletingTask || isDeleting) {
+      return;
+    }
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    void (async () => {
+      try {
+        const response = await fetch(`/api/tasks/${deletingTask.id}`, {
+          method: "DELETE",
+        });
+
+        if (!response.ok && response.status !== 204) {
+          const errData = (await response.json().catch(() => null)) as {
+            detail?: string;
+          } | null;
+          const detail = errData?.detail || "Failed to delete task";
+          setDeleteError(detail);
+          setIsDeleting(false);
+          return;
+        }
+
+        setDeletingTask(null);
+        setIsDeleting(false);
+        setReloadToken((prev) => prev + 1);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Error deleting task";
+        setDeleteError(message);
+        setIsDeleting(false);
+      }
+    })();
+  };
+
   const handleToggleTaskCompletion = (task: Task) => {
-    if (pendingTaskId !== null || isSaving) {
+    if (pendingTaskId !== null || isSaving || isDeleting) {
       return;
     }
     setPendingTaskId(task.id);
@@ -385,6 +434,54 @@ export const App: FC = () => {
         </div>
       )}
 
+      {deletingTask !== null && (
+        <div className="screen-overlay" data-testid="delete-modal">
+          <div
+            className="dialog-box"
+            role="dialog"
+            aria-labelledby="delete-dialog-title"
+          >
+            <h2 id="delete-dialog-title" className="dialog-header">
+              Delete Task
+            </h2>
+            <p style={{ marginBottom: "16px" }}>
+              Are you sure you want to delete task{" "}
+              <strong data-testid="delete-modal-task-title">
+                {deletingTask.title}
+              </strong>
+              ? This action cannot be undone.
+            </p>
+
+            {deleteError && (
+              <div data-testid="error-banner" className="banner banner-error">
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <div className="dialog-actions">
+              <button
+                type="button"
+                data-testid="cancel-delete-btn"
+                className="btn btn-secondary"
+                disabled={isDeleting}
+                onClick={handleCancelDelete}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-delete-btn"
+                className="btn btn-danger"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+              >
+                {isDeleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div className="empty-state">
           <p>Loading tasks...</p>
@@ -411,7 +508,7 @@ export const App: FC = () => {
                   data-testid="task-checkbox"
                   className="task-checkbox"
                   checked={task.is_completed}
-                  disabled={pendingTaskId === task.id || isSaving}
+                  disabled={pendingTaskId === task.id || isSaving || isDeleting}
                   onChange={() => {
                     handleToggleTaskCompletion(task);
                   }}
@@ -436,6 +533,7 @@ export const App: FC = () => {
                   data-testid="task-edit-btn"
                   className="btn btn-secondary"
                   aria-label={`Edit ${task.title}`}
+                  disabled={pendingTaskId === task.id || isSaving || isDeleting}
                   onClick={() => {
                     handleOpenEditForm(task);
                   }}
@@ -446,6 +544,10 @@ export const App: FC = () => {
                   data-testid="task-delete-btn"
                   className="btn btn-danger"
                   aria-label={`Delete ${task.title}`}
+                  disabled={pendingTaskId === task.id || isSaving || isDeleting}
+                  onClick={() => {
+                    handleOpenDeleteModal(task);
+                  }}
                 >
                   Delete
                 </button>
