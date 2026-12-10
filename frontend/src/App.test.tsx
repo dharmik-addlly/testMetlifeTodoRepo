@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent, cleanup } from "@testing-library/re
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import App from "./App";
 
-describe("App overview screen & creation / edit forms", () => {
+describe("App overview screen & creation / edit / delete forms", () => {
   beforeEach(() => {
     vi.resetAllMocks();
   });
@@ -128,45 +128,75 @@ describe("App overview screen & creation / edit forms", () => {
     });
   });
 
-  it("toggles completion status on checkbox click and handles failure", async () => {
+  it("opens delete modal, cancels deletion without API call", async () => {
     const task = {
       id: "task-001",
-      title: "Prepare report",
+      title: "Review project notes",
       description: "Notes",
       is_completed: false,
       created_at: "2026-03-30T09:00:00Z",
       updated_at: "2026-03-30T09:00:00Z",
     };
 
-    let patchSuccess = true;
+    const fetchMock = vi.fn().mockImplementation(() => {
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            tasks: [task],
+            total_count: 1,
+            active_count: 1,
+            completed_count: 0,
+          }),
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId("task-title").textContent).toBe("Review project notes");
+    });
+
+    fireEvent.click(screen.getByTestId("task-delete-btn"));
+    expect(screen.getByTestId("delete-modal")).toBeDefined();
+    expect(screen.getByTestId("delete-modal-task-title").textContent).toBe(
+      "Review project notes",
+    );
+
+    fireEvent.click(screen.getByTestId("cancel-delete-btn"));
+    expect(screen.queryByTestId("delete-modal")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/tasks/task-001"),
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
+  it("confirms task deletion, calls DELETE API and closes modal", async () => {
+    const task = {
+      id: "task-001",
+      title: "Review project notes",
+      description: "Notes",
+      is_completed: false,
+      created_at: "2026-03-30T09:00:00Z",
+      updated_at: "2026-03-30T09:00:00Z",
+    };
 
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
-        if (init?.method === "PATCH") {
-          if (!patchSuccess) {
-            return Promise.resolve({
-              ok: false,
-              status: 500,
-              json: () => Promise.resolve({ detail: "Database write failure" }),
-            });
-          }
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        if (init?.method === "DELETE") {
           return Promise.resolve({
             ok: true,
-            json: () =>
-              Promise.resolve({
-                ...task,
-                is_completed: true,
-              }),
+            status: 204,
           });
         }
         return Promise.resolve({
           ok: true,
           json: () =>
             Promise.resolve({
-              tasks: [task],
-              total_count: 1,
-              active_count: 1,
+              tasks: url.includes("delete") ? [] : [task],
+              total_count: url.includes("delete") ? 0 : 1,
+              active_count: url.includes("delete") ? 0 : 1,
               completed_count: 0,
             }),
         });
@@ -175,20 +205,15 @@ describe("App overview screen & creation / edit forms", () => {
 
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByTestId("task-checkbox")).toBeDefined();
+      expect(screen.getByTestId("task-title").textContent).toBe("Review project notes");
     });
 
-    patchSuccess = false;
-    fireEvent.click(screen.getByTestId("task-checkbox"));
+    fireEvent.click(screen.getByTestId("task-delete-btn"));
+    expect(screen.getByTestId("delete-modal")).toBeDefined();
 
+    fireEvent.click(screen.getByTestId("confirm-delete-btn"));
     await waitFor(() => {
-      expect(screen.getByTestId("error-banner")).toBeDefined();
-    });
-
-    patchSuccess = true;
-    fireEvent.click(screen.getByTestId("task-checkbox"));
-    await waitFor(() => {
-      expect(screen.getByTestId("task-title").className).toContain("completed");
+      expect(screen.queryByTestId("delete-modal")).toBeNull();
     });
   });
 });

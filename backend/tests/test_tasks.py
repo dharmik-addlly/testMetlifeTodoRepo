@@ -240,3 +240,27 @@ def test_toggle_completion_preserves_task_order() -> None:
     assert res.status_code == 200
     tasks = res.json()["tasks"]
     assert [t["id"] for t in tasks] == [t3["id"], t2["id"], t1["id"]]
+
+
+def test_delete_task_success() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res_create = client.post("/api/tasks", json={"title": "Task to Delete"})
+    assert res_create.status_code == 201
+    task_id = res_create.json()["id"]
+
+    res_del = client.delete(f"/api/tasks/{task_id}")
+    assert res_del.status_code == 204
+
+    res_get = client.get("/api/tasks")
+    assert res_get.status_code == 200
+    data = res_get.json()
+    assert data["tasks"] == []
+    assert data["total_count"] == 0
+
+
+def test_delete_task_nonexistent_returns_404() -> None:
+    app = create_application()
+    client = TestClient(app)
+    res_del = client.delete("/api/tasks/nonexistent-id")
+    assert res_del.status_code == 404

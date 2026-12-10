@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from backend.core.v1.services.task_service import TaskService
@@ -98,3 +98,17 @@ def update_task(
         )
 
     return TaskDTO.model_validate(task)
+
+
+@router.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_task(
+    task_id: str,
+    session: Annotated[Session, Depends(get_session)],
+) -> Response:
+    success = TaskService.delete_task(session, task_id=task_id)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Task not found",
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
